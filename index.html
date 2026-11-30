@@ -1,0 +1,435 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-mpp3HQlLWvWSLpZcf+ZzgBaWJmvdcrVMfe3yy4Jn+gk='; style-src 'sha256-tf5UcVI/za/BgAN7xKHDooW/ProF65FukABIuWa19QQ='; connect-src 'self' https: http://localhost:* http://127.0.0.1:*; base-uri 'none'; object-src 'none'">
+  <title>午夜檔案庫</title>
+  <style>
+:root { color-scheme: dark; font: 16px/1.6 system-ui, sans-serif; background: #131318; color: #f4eef0; --panel:#202027; --sub:#c3b9c4; --line:#47434d; --accent:#f6acbe; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { max-width: 1130px; margin: 0 auto; padding: 28px clamp(16px, 4vw, 48px) 56px; }
+h1,h2,h3,p { margin: 0 0 .65rem; }
+h1 { font-size: clamp(2rem, 5.4vw, 3.65rem); line-height: 1.12; letter-spacing:.045em; }
+h2 { font-size: 1.15rem; }
+h3 { font-size: 1rem; color: var(--accent); }
+.mast { display:flex; justify-content:space-between; align-items:flex-start; gap:20px; margin: 20px 0 28px; }
+.mast p, #storage-note, #round { color:var(--sub); }
+details { min-width: 155px; border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; }
+details[open] { width:min(100%,300px); }
+summary { cursor:pointer; color:var(--accent); }
+main { display:grid; grid-template-columns:minmax(205px, .85fr) minmax(0, 2.1fr); gap:16px; }
+.panel { background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:18px; margin-bottom:16px; }
+.section-head { display:flex; justify-content:space-between; gap:12px; align-items:baseline; }
+label { display:grid; gap:4px; margin: 0 0 12px; color:var(--sub); }
+details label { margin:8px 0 2px; }
+input, select, textarea, button { font:inherit; color:inherit; border:1px solid #615964; background:#19191f; border-radius:8px; }
+input, select, textarea { padding:7px 9px; width:100%; min-width:0; }
+textarea { resize:vertical; }
+.form-grid { display:grid; grid-template-columns:1fr 1fr; gap:0 14px; }
+button { cursor:pointer; padding:6px 10px; }
+button:disabled { opacity:.52; cursor:default; }
+button.primary { background:var(--accent); color:#261720; border-color:transparent; font-weight:700; }
+:focus-visible { outline:2px solid var(--accent); outline-offset:3px; }
+.buttons { display:flex; gap:7px; flex-wrap:wrap; margin:8px 0; }
+#history { max-height:420px; overflow:auto; padding:2px 8px 2px 0; }
+.entry { border-bottom:1px solid var(--line); padding:10px 0; overflow-wrap:anywhere; }
+.entry p, #desk-content { white-space:pre-wrap; overflow-wrap:anywhere; }
+.entry p:last-child, #storage-note { margin:0; }
+.entry strong, #hook { color:var(--accent); }
+#hook, #desk { margin:12px 0 0; border-left:2px solid var(--accent); padding:6px 10px; background:#29232c; overflow-wrap:anywhere; }
+#feedback { color:var(--accent); min-height:1.6em; }
+#stats dl { margin:0; }
+#stats dl div { display:flex; gap:6px; justify-content:space-between; border-bottom:1px solid var(--line); padding:5px 0; }
+#stats dt { color:var(--sub); }
+#stats dd { margin:0; text-align:right; overflow-wrap:anywhere; min-width:0; }
+@media (max-width: 680px) { main { display:flex; flex-direction:column; } aside { order:1; } .mast { flex-direction:column; } }
+@media (max-width: 390px) { .form-grid { grid-template-columns: 1fr; } }
+</style>
+  <script type="module">
+import { actions, advance, commission, guestInfo, profile, regions, validateSave } from './game.js';
+
+const $ = (id) => document.getElementById(id);
+const storageKey = 'midnight-creator-save-v1';
+const preferencesKey = 'midnight-creator-connection-v1';
+const characterForm = $('character');
+const moveForm = $('move');
+const shortcuts = {
+  phone: ['//手機', '手機通知'], x: ['查看X', 'X 動態'], group: ['查看水群', '公共水群'],
+  paid: ['查看檔案庫', '付費檔案庫'], tg: ['查看TG', 'Telegram'],
+  dm: ['查看私信', '合作私信'], profile: ['//面板', '完整面板'], orders: ['//查看訂製', '查看訂製'],
+};
+let save = null;
+let busy = false;
+let desk = '';
+
+function loadStored() {
+  try {
+    const raw = localStorage.getItem(storageKey);
+    if (raw) save = validateSave(JSON.parse(raw));
+    const settings = JSON.parse(localStorage.getItem(preferencesKey) || '{}');
+    if (['demo', 'gemini', 'openai'].includes(settings.provider)) $('provider').value = settings.provider;
+    if (typeof settings.endpoint === 'string') $('endpoint').value = settings.endpoint;
+  } catch {
+    $('storage-note').textContent = '瀏覽器資料無法讀取。仍可透過 JSON 匯入或匯出。';
+  }
+}
+
+function persist(next) {
+  save = next;
+  try {
+    if (save) localStorage.setItem(storageKey, JSON.stringify(save));
+    else localStorage.removeItem(storageKey);
+    $('storage-note').textContent = '進度已保存在這個瀏覽器。';
+  } catch {
+    $('storage-note').textContent = '瀏覽器無法更新存檔，請用「匯出 JSON」保留目前進度。';
+  }
+}
+
+function keepSettings() {
+  try {
+    localStorage.setItem(preferencesKey, JSON.stringify({
+      provider: $('provider').value, endpoint: $('endpoint').value.trim(),
+    }));
+  } catch {}
+}
+
+function el(tag, value) {
+  const element = document.createElement(tag);
+  if (value !== undefined) element.textContent = value;
+  return element;
+}
+
+function addOptions(select, entries, placeholder) {
+  const previous = select.value;
+  select.replaceChildren();
+  if (placeholder) select.append(new Option(placeholder, ''));
+  for (const [key, label] of entries) select.append(new Option(label, key));
+  if ([...select.options].some((option) => option.value === previous)) select.value = previous;
+}
+
+function displayStats(s) {
+  if (!s) return $('stats').replaceChildren('等待開局');
+  const p = profile(s);
+  const data = [
+    ['創作者', s.player.name], ['回合', s.turn], ['所在地區', s.player.region],
+    ['人氣', p.popularity], ['追蹤者', s.followers.toLocaleString('zh-TW')],
+    ['財富階級', p.wealth], ['餘額', `${s.cash} USDT`], ['付費會員', s.members],
+    ['入群費', `${p.price} USDT`], ['警戒', p.risk], ['合作名單', `${s.guests.length} / 5`],
+  ];
+  const list = el('dl');
+  for (const [label, value] of data) {
+    const row = el('div');
+    row.append(el('dt', label), el('dd', value));
+    list.append(row);
+  }
+  $('stats').replaceChildren(list);
+}
+
+function groupLog(entries) {
+  return entries.length ? [...entries].reverse().map((entry) => `P.${entry.turn}｜${entry.text}`).join('\n') : '目前沒有新動態。';
+}
+
+function displayDesk() {
+  $('desk').hidden = !desk || !save;
+  if (!desk || !save) return;
+  const s = save.state;
+  const chat = regions[s.player.region][0];
+  const paid = `${s.player.name}檔案庫`;
+  const group = '全國純愛戰士午夜互助協會';
+  const contents = {
+    phone: () => [
+      `X｜${s.channels.x.at(-1)?.text || '沒有通知'}`,
+      `Telegram 水群｜${s.channels.group.at(-1)?.text || '沒有通知'}`,
+      `${paid}｜${s.channels.paid.at(-1)?.text || '沒有通知'}`,
+      `${chat}｜${s.channels.dm.at(-1)?.text || '沒有通知'}`,
+    ].join('\n'),
+    x: () => groupLog(s.channels.x),
+    group: () => `${group}\n${groupLog(s.channels.group)}`,
+    paid: () => `${paid}\n${groupLog(s.channels.paid)}`,
+    tg: () => `${group}\n${groupLog(s.channels.group)}\n\n${paid}\n${groupLog(s.channels.paid)}`,
+    dm: () => `${chat}\n${groupLog(s.channels.dm)}`,
+    orders: () => commission(s),
+    profile: () => [
+      `@${s.player.id}｜${s.player.name}｜${s.player.region}`,
+      `${s.player.mode}｜${s.player.style || '風格尚未設定'}`,
+      '', '合作嘉賓',
+      ...s.guests.map((g) => {
+        const info = guestInfo(g.id);
+        const stage = g.projects >= 3 ? '合作默契' : g.projects ? '商務搭檔' : '陌生同行';
+        return `@${info.handle}｜${info.name}・${info.style}｜合作 ${g.projects} 次・${stage}`;
+      }),
+      `剩餘 ${5 - s.guests.length} 個名額`,
+      '', '近期事件', groupLog(s.anchors.slice(-5)),
+      ...(s.rewards.length ? ['', '已取得資源', ...s.rewards] : []),
+    ].join('\n'),
+  };
+  $('desk-title').textContent = shortcuts[desk][1];
+  $('desk-content').textContent = contents[desk]();
+}
+
+function updateTarget() {
+  $('target-label').hidden = $('kind').value !== 'collab';
+}
+
+function updateButtons() {
+  for (const button of document.querySelectorAll('button')) button.disabled = busy;
+  $('export').disabled = busy || !save;
+  $('reset').disabled = busy || !save;
+}
+
+function render() {
+  const s = save?.state;
+  $('setup').hidden = Boolean(s);
+  $('playing').hidden = !s;
+  displayStats(s);
+  updateButtons();
+  if (!s) return;
+  $('round').textContent = `P.${s.turn}`;
+  const history = $('history');
+  history.replaceChildren(...save.history.map((item) => {
+    const article = el('article');
+    article.className = 'entry';
+    article.append(el('strong', `P.${item.turn} · ${item.action}`));
+    if (item.narration) article.append(el('p', item.narration));
+    article.append(el('p', item.event));
+    return article;
+  }));
+  history.scrollTop = history.scrollHeight;
+  const latestHook = [...save.history].reverse().find((item) => item.hook)?.hook;
+  $('hook').textContent = latestHook ? `下一步｜${latestHook}` : '';
+  $('hook').hidden = !latestHook;
+  const available = Object.entries(actions).filter(([kind]) => {
+    if (kind === 'collab') return s.guests.length > 0;
+    if (kind === 'accept' || kind === 'decline') return s.commission > s.commissionResolved;
+    return true;
+  });
+  addOptions($('kind'), available);
+  addOptions($('target'), s.guests.map((g) => [g.id, `@${g.id}・${guestInfo(g.id).name}`]), '選擇合作對象');
+  updateTarget();
+  displayDesk();
+}
+
+function endpoint() {
+  const base = $('endpoint').value.trim();
+  if (!base) {
+    if (location.hostname.endsWith('.github.io')) throw new Error('GitHub Pages 上請填入後端網址。');
+    return '/api/turn';
+  }
+  let url;
+  try { url = new URL(base); } catch { throw new Error('請填寫完整的後端網址。'); }
+  const local = ['localhost', '127.0.0.1'].includes(url.hostname);
+  if ((url.protocol !== 'https:' && !(local && url.protocol === 'http:')) ||
+      url.username || url.password || url.pathname !== '/' || url.search || url.hash) {
+    throw new Error('請填入後端網站的根網址，例如 https://你的專案.vercel.app。');
+  }
+  return new URL('/api/turn', url).href;
+}
+
+async function execute(action, label) {
+  if (busy) return false;
+  busy = true;
+  updateButtons();
+  $('feedback').textContent = '處理回合中…';
+  try {
+    const provider = $('provider').value;
+    const current = save?.state || null;
+    let result;
+    if (provider === 'demo' || action.kind === 'block') {
+      result = { ...advance(current, action), narration: '' };
+    } else {
+      const access = $('access').value.trim();
+      if (!access) throw new Error('請在「模型與連線」輸入遊戲存取碼。');
+      const recent = (save?.history || []).slice(-6)
+        .map((item) => [item.action, item.event, item.narration].join('\n').slice(0, 1800));
+      const url = endpoint();
+      let response;
+      try {
+        response = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${access}` },
+          body: JSON.stringify({ provider, state: current, action, recent }),
+          signal: AbortSignal.timeout(55000),
+        });
+      } catch {
+        throw new Error('無法接通後端。請核對網址、允許來源與部署狀態。');
+      }
+      try { result = await response.json(); } catch { throw new Error('後端沒有回傳 JSON，請檢查 /api/turn 是否已部署。'); }
+      if (!response.ok) throw new Error(result.error || '後端請求失敗。');
+    }
+    const item = { turn: result.state.turn, action: label, narration: result.narration,
+      event: result.event, hook: result.hook };
+    const history = [...(save?.history || []), item].slice(-150);
+    persist(validateSave({ version: 1, state: result.state, history }));
+    if (result.system) desk = 'profile';
+    $('feedback').textContent = '';
+    return true;
+  } catch (error) {
+    $('feedback').textContent = error.message;
+    return false;
+  } finally {
+    busy = false;
+    render();
+  }
+}
+
+function readCommand(input) {
+  const cmd = input.trim().replace(/^【(.*)】$/, '$1').toLowerCase();
+  for (const [key, [command]] of Object.entries(shortcuts)) {
+    if (cmd === command.toLowerCase()) return key;
+  }
+  if (cmd === '查看手機') return 'phone';
+  if (['查看通訊軟體', '查看微信', '查看line', '查看kakaotalk'].includes(cmd)) return 'dm';
+  return '';
+}
+
+function openDesk(key) {
+  desk = key;
+  displayDesk();
+  $('feedback').textContent = '';
+}
+
+for (const [key, [, title]] of Object.entries(shortcuts)) {
+  const button = el('button', title);
+  button.type = 'button';
+  button.addEventListener('click', () => openDesk(key));
+  $('shortcuts').append(button);
+}
+$('provider').addEventListener('change', keepSettings);
+$('endpoint').addEventListener('change', keepSettings);
+$('kind').addEventListener('change', updateTarget);
+
+characterForm.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const player = Object.fromEntries(new FormData(characterForm));
+  if (await execute({ kind: 'start', player }, '開場')) moveForm.elements.text.focus();
+});
+
+moveForm.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const { kind, text, target = '' } = Object.fromEntries(new FormData(moveForm));
+  const view = readCommand(text);
+  if (view) {
+    openDesk(view);
+    moveForm.elements.text.value = '';
+    return;
+  }
+  const block = text.trim().match(/^\/\/(?:刪除|封鎖|拉黑)\s+@?([a-z0-9]{1,24})$/i);
+  if (text.trim().startsWith('//') && !block) {
+    $('feedback').textContent = '無法辨識指令，可使用 //手機、//面板、//查看訂製 或 //刪除 @ID。';
+    return;
+  }
+  const action = block ? { kind: 'block', target: block[1] } : { kind, text, target };
+  const label = block ? `移除 @${block[1]}` : actions[kind];
+  if (await execute(action, label)) moveForm.elements.text.value = '';
+});
+
+$('export').addEventListener('click', () => {
+  const url = URL.createObjectURL(new Blob([JSON.stringify(save, null, 2)], { type: 'application/json' }));
+  const link = el('a');
+  link.href = url;
+  link.download = `creator-save-${save.state.player.id}.json`;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+});
+$('import').addEventListener('click', () => $('save-file').click());
+$('save-file').addEventListener('change', async () => {
+  const f = $('save-file').files[0];
+  $('save-file').value = '';
+  if (!f || busy) return;
+  busy = true;
+  updateButtons();
+  try {
+    if (f.size > 8 * 1024 * 1024) throw new Error('檔案超過 8 MB。');
+    const incoming = validateSave(JSON.parse(await f.text()));
+    if (save && !confirm('以匯入的存檔取代目前進度？')) return;
+    persist(incoming);
+    desk = '';
+    $('feedback').textContent = '存檔已載入。';
+  } catch (error) {
+    $('feedback').textContent = error.message;
+  } finally {
+    busy = false;
+    render();
+  }
+});
+$('reset').addEventListener('click', () => {
+  if (!confirm('清除這個瀏覽器中的本局進度並重新開局？')) return;
+  persist(null);
+  desk = '';
+  characterForm.reset();
+  moveForm.reset();
+  $('feedback').textContent = '';
+  render();
+});
+
+loadStored();
+render();
+</script>
+</head>
+<body>
+  <header class="mast">
+    <div><h1>午夜檔案庫</h1><p>從零粉絲起步，在 X、Telegram 與合作私信之間經營妳的創作者帳號。</p></div>
+    <details id="connection"><summary>模型與連線</summary>
+      <label>模型 <select id="provider"><option value="demo">試玩（免金鑰）</option><option value="gemini">Gemini</option><option value="openai">GPT</option></select></label>
+      <label>後端網址 <input id="endpoint" type="url" placeholder="同站部署可留空"></label>
+      <label>遊戲存取碼 <input id="access" type="password" autocomplete="off"></label>
+    </details>
+  </header>
+  <main>
+    <aside>
+      <section class="panel">
+        <h2>營運面板</h2>
+        <div id="stats">等待開局</div>
+      </section>
+      <section class="panel">
+        <h2>存檔</h2>
+        <div class="buttons"><button id="export" type="button" disabled>匯出 JSON</button><button id="import" type="button">讀取存檔</button><button id="reset" type="button" disabled>重新開局</button></div>
+        <input id="save-file" type="file" accept=".json,application/json" hidden>
+        <p id="storage-note">進度自動保存在這個瀏覽器。</p>
+      </section>
+    </aside>
+    <div class="workspace">
+      <section id="setup" class="panel">
+        <h2>玩家角色卡</h2>
+        <form id="character">
+          <div class="form-grid">
+            <label>所在地區 <select name="region"><option>中國</option><option>台灣</option><option>日本</option><option>韓國</option></select></label>
+            <label>X ID <input name="id" required pattern="[A-Za-z0-9]{1,24}" maxlength="24" placeholder="例如 nightframe"></label>
+            <label>藝名 <input name="name" required maxlength="30"></label>
+            <label>合作偏好 <select name="mode"><option>平衡</option><option>單人為主</option><option>合作為主</option></select></label>
+          </div>
+          <label>主打風格 <input name="style" maxlength="80" placeholder="例如城市夜景、底片人像"></label>
+          <label>外貌與造型 <input name="look" maxlength="160"></label>
+          <label>其他設定 <textarea name="notes" rows="2" maxlength="500"></textarea></label>
+          <button class="primary" type="submit">//開始</button>
+        </form>
+      </section>
+      <div id="playing" hidden>
+        <section class="panel">
+          <div class="section-head"><h2>回合紀錄</h2><span id="round"></span></div>
+          <div id="history" tabindex="0" aria-label="回合紀錄"></div>
+          <p id="hook"></p>
+        </section>
+        <section class="panel">
+          <h2>下一步</h2>
+          <form id="move">
+            <label>行動 <select name="kind" id="kind"></select></label>
+            <label id="target-label" hidden>合作對象 <select name="target" id="target"></select></label>
+            <label>行動補充或指令 <textarea name="text" rows="3" maxlength="1200" placeholder="例如 //手機、查看X 或 //刪除 @ID"></textarea></label>
+            <button type="submit" class="primary">送出</button>
+          </form>
+          <div id="shortcuts" class="buttons"></div>
+          <div id="desk" hidden>
+            <h3 id="desk-title"></h3>
+            <div id="desk-content"></div>
+          </div>
+        </section>
+      </div>
+      <p id="feedback" role="status" aria-live="polite"></p>
+    </div>
+  </main>
+</body>
+</html>
