@@ -139,7 +139,7 @@ button:not(:disabled):active{transform:scale(.95);box-shadow:inset 0 0 0 2px #ef
 <main class="shell" id="shell" tabindex="-1">
   <header class="top">
     <div class="mark" aria-hidden="true">夜</div>
-    <div class="brand"><h1>午夜檔案庫</h1><p id="account-caption">創作者經營模擬</p></div>
+    <div class="brand"><h1>午夜檔案庫</h1><p id="account-caption">成人創作者經營模擬</p></div>
     <select id="layout-mode" aria-label="介面版型" title="介面版型"><option value="auto">自動</option><option value="phone">手機</option><option value="desktop">電腦</option></select>
     <button id="settings-open" class="icon" type="button" aria-label="模型與金鑰設定" title="模型與金鑰設定">⚙</button>
   </header>
@@ -147,7 +147,7 @@ button:not(:disabled):active{transform:scale(.95);box-shadow:inset 0 0 0 2px #ef
   <div class="content">
     <section id="screen-home">
       <div id="new-game">
-        <div class="hero opening"><span class="eyebrow">新故事</span><h2>鏡頭開啟前</h2><p>一個新帳號，一座還沒睡醒的城市。從預告、社群到企劃合作，下一步由妳決定。</p></div>
+        <div class="hero opening"><span class="eyebrow">新故事</span><h2>鏡頭開啟前</h2><p>一個新帳號，一座還沒睡醒的城市。成人圈的 X 預告、Telegram 水群與付費檔案庫都已打開。妳想從哪裡開始？</p></div>
         <form id="player-form" class="card stack">
           <h2>建立角色</h2>
           <label>藝名<input name="name" maxlength="30" required placeholder="妳想被怎麼稱呼？"></label>
@@ -157,7 +157,7 @@ button:not(:disabled):active{transform:scale(.95);box-shadow:inset 0 0 0 2px #ef
             <label>合作偏好<select name="mode"><option>平衡</option><option>單人為主</option><option>合作為主</option><option value="custom">自訂（自行填寫）</option></select></label>
           </div>
           <label id="custom-mode-box" hidden>自訂合作偏好<input name="customMode" maxlength="120" disabled placeholder="例如：單人企劃為主，熟悉之後再談合拍"></label>
-          <label>主打風格<input name="style" maxlength="60" placeholder="城市人像、底片、夜景…"></label>
+          <label>主打風格<input name="style" maxlength="60" placeholder="不露臉、聲音企劃、氛圍預告…"></label>
           <label>角色背景<textarea name="bio" rows="2" maxlength="300" placeholder="選填"></textarea></label>
           <button id="start-button" class="primary" type="submit" disabled>抽出我的開局</button>
           <p id="start-status" class="hint" role="status">正在載入遊戲。如果按鈕一直無法使用，請確認 GitHub Pages 的 docs/midnight-phone.js 已和本頁一起發布。</p>
@@ -180,7 +180,7 @@ button:not(:disabled):active{transform:scale(.95);box-shadow:inset 0 0 0 2px #ef
             <label id="target-box" hidden>合作對象<select name="target" id="target"></select></label>
           </div>
           </details>
-          <label>妳想說什麼或做什麼？<textarea name="detail" rows="3" maxlength="1000" placeholder="例如：我發了第三組照片到公開群。"></textarea></label>
+          <label>妳想說什麼或做什麼？<textarea name="detail" rows="3" maxlength="1000" placeholder="例如：我把不露臉的氛圍預告丟進水群。"></textarea></label>
           <button class="primary" type="submit">送出</button>
         </form>
         <details id="studio-desk" class="card studio-desk">
@@ -215,7 +215,7 @@ button:not(:disabled):active{transform:scale(.95);box-shadow:inset 0 0 0 2px #ef
       </form>
     </section>
     <section id="screen-contacts" hidden>
-      <div class="head"><h2>合作</h2><p>已收到邀請的創作者與付費委託。</p></div>
+      <div class="head"><h2>合作</h2><p>從成人創作圈認識的同業與付費委託。</p></div>
       <div id="commission" class="card"></div>
       <div id="contacts" class="stack"></div>
     </section>
