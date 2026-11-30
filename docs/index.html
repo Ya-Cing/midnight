@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#14131c">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'sha256-+4YOzZ23tiPfNa28PSB1dw5TrgqMqBXzqmV6J36kFcE='; connect-src https://api.openai.com https://generativelanguage.googleapis.com; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'sha256-hhrtwbseSis64yoIGGnGv2ggaMMCYOy+Gst6hbfXsKc='; connect-src https://api.openai.com https://generativelanguage.googleapis.com; base-uri 'none'; form-action 'none'; object-src 'none'">
 <title>午夜檔案庫</title>
 <script type="module" src="./midnight-phone.js"></script>
 <style>
@@ -84,11 +84,10 @@ button:not(:disabled):active{transform:scale(.95);box-shadow:inset 0 0 0 2px #ef
 }
 @media(min-width:890px){
   .shell[data-layout=desktop] #new-game{display:grid;grid-template-columns:1fr 1fr;align-items:start;gap:16px}
-  .shell[data-layout=desktop] #playing{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);grid-template-areas:"hero hero" "heading move" "timeline move" "hook move";gap:6px 14px;align-items:start}
+  .shell[data-layout=desktop] #playing{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);grid-template-areas:"hero hero" "heading move" "timeline move";gap:6px 14px;align-items:start}
   .shell[data-layout=desktop] #playing>.hero{grid-area:hero}
   .shell[data-layout=desktop] #playing>.section-heading{grid-area:heading}
   .shell[data-layout=desktop] #timeline{grid-area:timeline}
-  .shell[data-layout=desktop] #hook{grid-area:hook}
   .shell[data-layout=desktop] #move-form{grid-area:move}
 }
 @media(prefers-reduced-motion:reduce){
@@ -97,6 +96,14 @@ button:not(:disabled):active{transform:scale(.95);box-shadow:inset 0 0 0 2px #ef
   button{transition:none!important}
   button:not(:disabled):active{transform:none}
 }
+
+.timeline .story-turn{padding:7px 1px 13px;border-bottom:1px solid var(--line)}
+.timeline .story-prose{font-size:1rem;line-height:1.8}
+.story-turn .turn-input{color:var(--accent-alt);background:#2b233a;border-radius:8px;padding:5px 9px}
+.story-turn .speech{margin:8px 0}
+.story-turn .speech button{min-height:30px;margin-top:4px}
+#action-options > summary{cursor:pointer;color:var(--dim);font-size:.84rem}
+#action-options .pair{margin-top:8px}
 </style>
 </head>
 <body>
@@ -138,14 +145,15 @@ button:not(:disabled):active{transform:scale(.95);box-shadow:inset 0 0 0 2px #ef
         </div>
         <div class="section-heading"><h2>故事紀錄</h2><button id="older" class="quiet" type="button" hidden>讀取更早回合</button></div>
         <div id="timeline" class="timeline" aria-label="故事紀錄"></div>
-        <div id="hook" class="hook"></div>
         <form id="move-form" class="card stack">
           <h2>說話或行動</h2>
+          <details id="action-options"><summary>指定經營操作</summary>
           <div class="pair">
             <label>行動<select name="kind" id="action"></select></label>
             <label id="target-box" hidden>合作對象<select name="target" id="target"></select></label>
           </div>
-          <label>妳想說什麼或做什麼？<textarea name="detail" rows="3" maxlength="1000" placeholder="例如：我看向對方問『妳希望這個企劃怎麼拍？』"></textarea></label>
+          </details>
+          <label>妳想說什麼或做什麼？<textarea name="detail" rows="3" maxlength="1000" placeholder="例如：我發了第三組照片到公開群。"></textarea></label>
           <button class="primary" type="submit">送出</button>
         </form>
       </div>
