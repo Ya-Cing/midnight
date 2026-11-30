@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#14131c">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'sha256-hhrtwbseSis64yoIGGnGv2ggaMMCYOy+Gst6hbfXsKc='; connect-src https://api.openai.com https://generativelanguage.googleapis.com; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'sha256-N+qg2iFYuXj/w6HhCw+9Ol7UbozUBGvoeRy9ZiI9ePo='; connect-src https://api.openai.com https://generativelanguage.googleapis.com; base-uri 'none'; form-action 'none'; object-src 'none'">
 <title>午夜檔案庫</title>
 <script type="module" src="./midnight-phone.js"></script>
 <style>
@@ -88,7 +88,6 @@ button:not(:disabled):active{transform:scale(.95);box-shadow:inset 0 0 0 2px #ef
   .shell[data-layout=desktop] #playing>.hero{grid-area:hero}
   .shell[data-layout=desktop] #playing>.section-heading{grid-area:heading}
   .shell[data-layout=desktop] #timeline{grid-area:timeline}
-  .shell[data-layout=desktop] #move-form{grid-area:move}
 }
 @media(prefers-reduced-motion:reduce){
   .launch{display:none!important}
@@ -104,13 +103,40 @@ button:not(:disabled):active{transform:scale(.95);box-shadow:inset 0 0 0 2px #ef
 .story-turn .speech button{min-height:30px;margin-top:4px}
 #action-options > summary{cursor:pointer;color:var(--dim);font-size:.84rem}
 #action-options .pair{margin-top:8px}
+.story-tools{display:grid;gap:12px}
+.studio-desk>summary{cursor:pointer;color:#f1d4ed;font-weight:700}
+.studio-desk[open]>summary{margin-bottom:10px}
+.studio-desk dl{margin:0 0 14px;display:grid;gap:7px;font-size:.86rem}
+.studio-desk dl>div{display:grid;grid-template-columns:5.5em minmax(0,1fr);gap:6px}
+.studio-desk dt{color:var(--dim)}
+.studio-desk dd{margin:0;overflow-wrap:anywhere}
+.studio-notices{display:grid;gap:6px}
+.studio-notice{display:grid;gap:3px;text-align:left;width:100%;min-width:0;background:#30273b;overflow-wrap:anywhere}
+.studio-notice span:first-child{color:var(--accent-alt);font-size:.8rem;font-weight:700}
+.studio-notice span+span{color:#eadfec;white-space:pre-line;line-height:1.45}
+#studio-all-notices{min-height:31px;padding:4px 8px}
+@media(min-width:890px){
+  .shell[data-layout=desktop] .story-tools{grid-area:move}
+  .shell[data-layout=desktop] .timeline{max-height:min(60dvh,640px)}
+}
+.launch{pointer-events:auto;gap:15px;isolation:isolate;overflow:hidden;animation-duration:1500ms}
+.launch-scan{position:absolute;inset:0;z-index:-1;background:repeating-linear-gradient(transparent 0 5px,#e5d2ff0b 6px 7px);mask-image:radial-gradient(ellipse,#000 0%,transparent 70%)}
+.launch-emblem{animation-duration:1300ms}
+.launch-track{inline-size:108px;block-size:2px;background:#5a3f68;border-radius:2px;overflow:hidden}
+.launch-track::after{content:"";display:block;block-size:100%;inline-size:100%;background:#f3bde8;transform-origin:left;animation:launch-progress 1100ms ease-out both}
+@keyframes launch-progress{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+#skip-launch{position:absolute;inset:auto max(18px,env(safe-area-inset-right)) max(20px,env(safe-area-inset-bottom)) auto}
 </style>
 </head>
 <body>
-<div id="launch" class="launch" aria-hidden="true" hidden>
-  <div class="launch-emblem"><span>夜</span></div><p>午夜檔案庫</p>
+<div id="launch" class="launch" hidden>
+  <div class="launch-scan" aria-hidden="true"></div>
+  <div class="launch-emblem" aria-hidden="true"><span>夜</span></div>
+  <p class="launch-title">午夜檔案庫</p>
+  <div class="launch-track" aria-hidden="true"></div>
+  <button id="skip-launch" type="button" class="quiet">跳過開場</button>
 </div>
-<main class="shell" id="shell">
+<main class="shell" id="shell" tabindex="-1">
   <header class="top">
     <div class="mark" aria-hidden="true">夜</div>
     <div class="brand"><h1>午夜檔案庫</h1><p id="account-caption">創作者經營模擬</p></div>
@@ -143,8 +169,9 @@ button:not(:disabled):active{transform:scale(.95);box-shadow:inset 0 0 0 2px #ef
           <h2 id="greeting"></h2><p id="round-info"></p>
           <div id="metrics" class="metrics"></div>
         </div>
-        <div class="section-heading"><h2>故事紀錄</h2><button id="older" class="quiet" type="button" hidden>讀取更早回合</button></div>
+        <div class="section-heading"><h2>劇情</h2><button id="older" class="quiet" type="button" hidden>讀取更早回合</button></div>
         <div id="timeline" class="timeline" aria-label="故事紀錄"></div>
+        <div class="story-tools">
         <form id="move-form" class="card stack">
           <h2>說話或行動</h2>
           <details id="action-options"><summary>指定經營操作</summary>
@@ -156,6 +183,13 @@ button:not(:disabled):active{transform:scale(.95);box-shadow:inset 0 0 0 2px #ef
           <label>妳想說什麼或做什麼？<textarea name="detail" rows="3" maxlength="1000" placeholder="例如：我發了第三組照片到公開群。"></textarea></label>
           <button class="primary" type="submit">送出</button>
         </form>
+        <details id="studio-desk" class="card studio-desk">
+          <summary>經營檔案 <span id="studio-count" class="hint"></span></summary>
+          <dl id="studio-profile"></dl>
+          <div class="section-heading"><h3>最新通知</h3><button id="studio-all-notices" class="quiet" type="button">查看訊息</button></div>
+          <div id="studio-notices" class="studio-notices"></div>
+        </details>
+        </div>
       </div>
     </section>
     <section id="screen-social" hidden>
