@@ -70,6 +70,17 @@ function statusOf(s) {
   };
 }
 
+function studioNotices(state) {
+  const seen = new Set();
+  return state.notices.slice().reverse().filter((notice) => {
+    if (seen.has(notice.channel) ||
+        (notice.channel === 'group' && notice.from.toLowerCase() === state.player.id.toLowerCase()) ||
+        (notice.channel === 'dm' && state.blocked.some(({id}) => id === notice.from))) return false;
+    seen.add(notice.channel);
+    return true;
+  });
+}
+
 function startWorld(player, random = Math.random) {
   ensure(recordOK(player) && safeId.test(player.id || '') && textOK(player.name, 30) && player.name.trim() &&
     Object.hasOwn(regions, player.region) && textOK(player.style, 60) && textOK(player.bio, 300) &&
@@ -687,15 +698,36 @@ function animateIn(element, offset = 8) {
 
 function playLaunch() {
   if (reducedMotion.matches) return;
+  const key = namespace+':intro-seen';
+  try {
+    if (sessionStorage.getItem(key)) return;
+    sessionStorage.setItem(key,'1');
+  } catch {}
   const layer = $('launch');
+  const skip = $('skip-launch');
+  const shell = $('shell');
   layer.hidden = false;
-  const hide = () => { layer.hidden = true; };
+  shell.inert = true;
+  let timeout;
+  function hide() {
+    if (layer.hidden) return;
+    clearTimeout(timeout);
+    const restoreFocus = document.activeElement === skip;
+    layer.hidden = true;
+    shell.inert = false;
+    if (restoreFocus) shell.focus({preventScroll:true});
+  }
+  skip.addEventListener('click',hide,{once:true});
+  layer.addEventListener('keydown',(event) => { if (event.key === 'Escape') hide(); });
   layer.addEventListener('animationend',(event) => { if (event.target === layer) hide(); });
-  setTimeout(hide,1150);
+  timeout = setTimeout(hide,1650);
 }
 
 function applyLayout(mode,animate = false) {
-  $('shell').dataset.layout = mode === 'auto' ? (wideViewport.matches ? 'desktop' : 'phone') : mode;
+  const previous = $('shell').dataset.layout;
+  const effective = mode === 'auto' ? (wideViewport.matches ? 'desktop' : 'phone') : mode;
+  $('shell').dataset.layout = effective;
+  if (previous !== effective) $('studio-desk').open = effective === 'desktop';
   if (animate) animateIn($('screen-'+screen),4);
 }
 
@@ -831,6 +863,40 @@ function displayTimeline(scrollMode = 'latest') {
   list.scrollTop = scrollMode === 'latest' ? list.scrollHeight : oldPosition + list.scrollHeight - oldHeight;
   $('older').hidden = !rows[0]?.turn;
 }
+function openNotice(notice) {
+  if (busy) return;
+  if (notice.channel === 'dm' && active.state.guests.some(({id}) => id === notice.from)) {
+    openChat(notice.from);
+    return;
+  }
+  channel = notice.channel;
+  navigate('social');
+}
+
+function displayStudio(state) {
+  const profile = $('studio-profile');
+  const notices = studioNotices(state);
+  $('studio-count').textContent = notices.length ? '· '+notices.length+' 個頻道有動態' : '';
+  const tracks = [
+    ['創作風格',state.player.style || '尚未設定'],
+    ['合作偏好',state.player.mode],
+    ['合作名單',state.guests.length ? state.guests.map(({name}) => name).join('、') : '等待作品被看見'],
+  ];
+  profile.replaceChildren(...tracks.map(([label,value]) => {
+    const item = node('div');
+    item.append(node('dt',label),node('dd',value));
+    return item;
+  }));
+  $('studio-notices').replaceChildren(...notices.map((notice) => {
+    const speaker = notice.channel === 'dm' && state.guests.find(({id}) => id === notice.from);
+    const control = button('',() => openNotice(notice),'studio-notice');
+    control.append(node('span',speaker ? speaker.name+' · 私信' : socials[notice.channel]),
+      node('span',notice.message.length > 92 ? notice.message.slice(0,92)+'…' : notice.message));
+    return control;
+  }));
+  if (!notices.length) $('studio-notices').append(node('p','目前沒有通知。','hint'));
+}
+
 function displayHome() {
   $('new-game').hidden = Boolean(active);
   $('playing').hidden = !active;
@@ -850,6 +916,7 @@ function displayHome() {
     metric.append(node('span',label),node('strong',value));
     return metric;
   }));
+  displayStudio(s);
   refreshActions();
   displayTimeline();
 }
@@ -1149,6 +1216,7 @@ async function commitInteraction(input) {
   return row;
 }
 
+$('studio-all-notices').addEventListener('click',() => navigate('social'));
 $('archive-start').addEventListener('click',() => displayArchive(pageLength-1));
 $('archive-older').addEventListener('click',() => displayArchive(Math.floor(archiveEnd/pageLength)*pageLength-1));
 $('archive-newer').addEventListener('click',() => displayArchive(archiveEnd+pageLength));
