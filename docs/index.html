@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#14131c">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'sha256-jViMTA3cMWR+Cqq2WQgQLhxQeFrg6qV3Oq2JG+boAvk='; connect-src https://api.openai.com https://generativelanguage.googleapis.com; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'sha256-pvzKHH3rMdD0SJSN6mwjyq4lYIzQQeAk6tZfe71iP5Y='; connect-src https://api.openai.com https://generativelanguage.googleapis.com; base-uri 'none'; form-action 'none'; object-src 'none'">
 <title>午夜檔案庫</title>
 <script type="module" src="./midnight-phone.js"></script>
 <style>
@@ -45,6 +45,14 @@ dialog{background:#211b2b;border:1px solid #645074;border-radius:20px;padding:16
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important}}
 
 #start-status[data-error=true]{color:var(--error)}
+
+.nav{grid-template-columns:repeat(5,1fr)}
+.chat-transcript{display:grid;gap:8px;max-height:min(48dvh,420px);overflow:auto;overscroll-behavior:contain}
+.speech{max-width:90%;justify-self:start;width:fit-content;margin:4px 0;padding:6px 10px;border-radius:4px 13px 13px 13px;background:#342943}
+.speech.outgoing{justify-self:end;margin-inline-start:auto;background:#503964;border-radius:13px 4px 13px 13px}
+.speech small,.turn-card .event{color:var(--dim);font-size:.82rem}
+.turn-card .turn-input{color:var(--accent-alt)}
+#archive-controls,#archive-range,#archive-summary{margin-bottom:8px}
 </style>
 </head>
 <body>
@@ -84,18 +92,27 @@ dialog{background:#211b2b;border:1px solid #645074;border-radius:20px;padding:16
         <div id="timeline" class="timeline" aria-label="故事紀錄"></div>
         <div id="hook" class="hook"></div>
         <form id="move-form" class="card stack">
-          <h2>下一步</h2>
+          <h2>說話或行動</h2>
           <div class="pair">
             <label>行動<select name="kind" id="action"></select></label>
             <label id="target-box" hidden>合作對象<select name="target" id="target"></select></label>
           </div>
-          <label>行動細節<textarea name="detail" rows="3" maxlength="1000" placeholder="描述妳要做的事"></textarea></label>
-          <button class="primary" type="submit">送出行動</button>
+          <label>妳想說什麼或做什麼？<textarea name="detail" rows="3" maxlength="1000" placeholder="例如：我看向對方問『妳希望這個企劃怎麼拍？』"></textarea></label>
+          <button class="primary" type="submit">送出</button>
         </form>
       </div>
     </section>
     <section id="screen-social" hidden>
       <div class="head"><h2>訊息</h2><p>查看 X、Telegram 群組和私信。</p></div>
+      <div id="chat-room" class="stack" hidden>
+        <div class="section-heading"><button id="chat-back" type="button">‹ 訊息</button><h3 id="chat-name"></h3></div>
+        <button id="chat-older" class="quiet" type="button" hidden>讀取更早對話</button>
+        <div id="chat-transcript" class="chat-transcript" aria-label="對話紀錄"></div>
+        <form id="chat-form" class="card stack">
+          <label>私信<textarea name="content" rows="2" maxlength="1000" required placeholder="輸入妳想說的話"></textarea></label>
+          <button class="primary" type="submit">傳送</button>
+        </form>
+      </div>
       <div id="channels" class="channels" aria-label="訊息來源"></div>
       <div id="messages" class="stack"></div>
       <button id="older-messages" class="quiet" type="button" hidden>讀取更早訊息</button>
@@ -104,6 +121,18 @@ dialog{background:#211b2b;border:1px solid #645074;border-radius:20px;padding:16
       <div class="head"><h2>合作</h2><p>已收到邀請的創作者與付費委託。</p></div>
       <div id="commission" class="card"></div>
       <div id="contacts" class="stack"></div>
+    </section>
+    <section id="screen-archive" hidden>
+      <div class="head"><h2>完整回顧</h2><p>逐回合查閱原文、玩家輸入、對話與社群訊息。</p></div>
+      <details id="archive-summary" class="card" hidden><summary>目前的續玩摘要與釘選記憶</summary><p id="archive-memory" class="wrap-text"></p><p id="archive-pins" class="wrap-text"></p></details>
+      <div id="archive-controls" class="wrap" hidden>
+        <button id="archive-start" type="button">最早</button>
+        <button id="archive-older" type="button">較早</button>
+        <button id="archive-newer" type="button">較新</button>
+        <button id="archive-latest" type="button">最新</button>
+      </div>
+      <p id="archive-range" class="hint" role="status"></p>
+      <div id="archive-rows" class="stack"></div>
     </section>
     <section id="screen-vault" hidden>
       <div class="head"><h2>存檔</h2><p>每個成功回合都會自動存檔。JSON 備份包含世界狀態和全部回合。</p></div>
@@ -129,6 +158,7 @@ dialog{background:#211b2b;border:1px solid #645074;border-radius:20px;padding:16
     <button type="button" data-screen="home" aria-current="page"><span aria-hidden="true">◈</span>首頁</button>
     <button type="button" data-screen="social"><span aria-hidden="true">▤</span>訊息</button>
     <button type="button" data-screen="contacts"><span aria-hidden="true">◎</span>合作</button>
+    <button type="button" data-screen="archive"><span aria-hidden="true">◷</span>回顧</button>
     <button type="button" data-screen="vault"><span aria-hidden="true">▣</span>存檔</button>
   </nav>
 </main>
