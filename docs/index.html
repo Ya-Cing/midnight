@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#14131c">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'sha256-pvzKHH3rMdD0SJSN6mwjyq4lYIzQQeAk6tZfe71iP5Y='; connect-src https://api.openai.com https://generativelanguage.googleapis.com; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'sha256-+4YOzZ23tiPfNa28PSB1dw5TrgqMqBXzqmV6J36kFcE='; connect-src https://api.openai.com https://generativelanguage.googleapis.com; base-uri 'none'; form-action 'none'; object-src 'none'">
 <title>午夜檔案庫</title>
 <script type="module" src="./midnight-phone.js"></script>
 <style>
@@ -53,13 +53,61 @@ dialog{background:#211b2b;border:1px solid #645074;border-radius:20px;padding:16
 .speech small,.turn-card .event{color:var(--dim);font-size:.82rem}
 .turn-card .turn-input{color:var(--accent-alt)}
 #archive-controls,#archive-range,#archive-summary{margin-bottom:8px}
+#layout-mode{width:auto;min-width:68px;max-width:98px;flex:none;padding:4px 5px;font-size:.82rem}
+button{transition:transform 140ms ease,background-color 150ms ease,border-color 150ms ease,box-shadow 150ms ease}
+button:not(:disabled):active{transform:scale(.95);box-shadow:inset 0 0 0 2px #efd6ff45}
+.nav button:not(:disabled):active span{color:#fff;background:#694976}
+.launch{position:fixed;inset:0;z-index:8;display:grid;place-content:center;justify-items:center;gap:12px;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,#3c2551,#15111c 67%);animation:launch-fade 900ms ease both}
+.launch-emblem{display:grid;place-items:center;width:76px;height:76px;border-radius:24px;background:linear-gradient(145deg,#efd0f7,#ab88ef);color:#302142;font-weight:800;font-size:2.15rem;box-shadow:0 12px 50px #ad8cef7a;animation:launch-emblem 850ms cubic-bezier(.2,.72,.25,1) both}
+.launch p{color:#f0d9fa;letter-spacing:.22em}
+@keyframes launch-fade{0%,58%{opacity:1}100%{opacity:0}}
+@keyframes launch-emblem{0%{opacity:0;transform:translateY(13px) scale(.78)}45%{opacity:1;transform:translateY(0) scale(1)}100%{opacity:1;transform:translateY(-6px) scale(1.04)}}
+#group-form{margin-top:12px}
+.group-own{border-color:#7b5488;background:#382843}
+.group-guest .avatar{background:linear-gradient(145deg,#48345d,#34425e)}
+.group-reply{background:#30253c;padding:5px 8px;border-radius:10px;margin:0;font-size:.82rem}
+.group-reply button,.group-reply-action{padding:2px 7px;min-height:29px;font-size:.78rem}
+.group-reply-action{margin-top:5px}
+.group-arrival{animation:group-arrival 250ms ease both}
+.group-arrival:nth-last-child(2){animation-delay:65ms}
+.group-arrival:last-child{animation-delay:130ms}
+@keyframes group-arrival{from{opacity:.34;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+@media(min-width:700px){
+  .shell[data-layout=desktop]{display:grid;inline-size:min(calc(100% - 36px),1190px);grid-template-columns:158px minmax(0,1fr);grid-template-rows:auto auto 1fr;grid-template-areas:"top top" "banner banner" "nav content"}
+  .shell[data-layout=desktop] .top{grid-area:top;padding-inline:21px}
+  .shell[data-layout=desktop] .banner{grid-area:banner}
+  .shell[data-layout=desktop] .content{grid-area:content;padding:18px 22px 24px;min-width:0}
+  .shell[data-layout=desktop] .nav{grid-area:nav;top:72px;bottom:auto;align-self:start;margin:0;grid-template-columns:1fr;gap:5px;padding:12px 8px;border:0;border-right:1px solid #3b3349;border-radius:0 0 0 23px}
+  .shell[data-layout=desktop] .nav button{grid-template-columns:37px 1fr;justify-items:start;align-items:center;padding:5px 10px;text-align:start;font-size:.86rem;border-radius:10px}
+  .shell[data-layout=desktop] .nav button span{width:28px;text-align:center}
+  .shell[data-layout=desktop] .nav button[aria-current=page]{background:#392943}
+}
+@media(min-width:890px){
+  .shell[data-layout=desktop] #new-game{display:grid;grid-template-columns:1fr 1fr;align-items:start;gap:16px}
+  .shell[data-layout=desktop] #playing{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);grid-template-areas:"hero hero" "heading move" "timeline move" "hook move";gap:6px 14px;align-items:start}
+  .shell[data-layout=desktop] #playing>.hero{grid-area:hero}
+  .shell[data-layout=desktop] #playing>.section-heading{grid-area:heading}
+  .shell[data-layout=desktop] #timeline{grid-area:timeline}
+  .shell[data-layout=desktop] #hook{grid-area:hook}
+  .shell[data-layout=desktop] #move-form{grid-area:move}
+}
+@media(prefers-reduced-motion:reduce){
+  .launch{display:none!important}
+  .group-arrival{animation:none!important}
+  button{transition:none!important}
+  button:not(:disabled):active{transform:none}
+}
 </style>
 </head>
 <body>
-<main class="shell">
+<div id="launch" class="launch" aria-hidden="true" hidden>
+  <div class="launch-emblem"><span>夜</span></div><p>午夜檔案庫</p>
+</div>
+<main class="shell" id="shell">
   <header class="top">
     <div class="mark" aria-hidden="true">夜</div>
     <div class="brand"><h1>午夜檔案庫</h1><p id="account-caption">創作者經營模擬</p></div>
+    <select id="layout-mode" aria-label="介面版型" title="介面版型"><option value="auto">自動</option><option value="phone">手機</option><option value="desktop">電腦</option></select>
     <button id="settings-open" class="icon" type="button" aria-label="模型與金鑰設定" title="模型與金鑰設定">⚙</button>
   </header>
   <p id="banner" class="banner" role="status" aria-live="polite" hidden></p>
@@ -116,6 +164,13 @@ dialog{background:#211b2b;border:1px solid #645074;border-radius:20px;padding:16
       <div id="channels" class="channels" aria-label="訊息來源"></div>
       <div id="messages" class="stack"></div>
       <button id="older-messages" class="quiet" type="button" hidden>讀取更早訊息</button>
+      <form id="group-form" class="card stack" hidden>
+        <div id="group-reply-bar" class="section-heading group-reply" hidden>
+          <span id="group-reply-label"></span><button id="group-reply-clear" type="button" class="quiet">取消</button>
+        </div>
+        <label>水群訊息<textarea name="content" rows="2" maxlength="1000" required placeholder="輸入訊息，或按群友留言下的回覆"></textarea></label>
+        <button class="primary" type="submit">發到水群</button>
+      </form>
     </section>
     <section id="screen-contacts" hidden>
       <div class="head"><h2>合作</h2><p>已收到邀請的創作者與付費委託。</p></div>
