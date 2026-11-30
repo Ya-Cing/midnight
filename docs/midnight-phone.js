@@ -13,17 +13,22 @@ const pools = {
   surname: ['沈','陸','周','宋','顧','江','傅','林','趙','梁','許','葉','陳','姚','楊','卓','黎','徐','方','程','賀','季','白','羅','鄭','邵','余','唐'],
   given: ['澈','予舟','行遠','知白','謙','北辰','子衡','敘','向晚','和光','景行','時安','昱','望舒','則川','南序','以直','硯','言川','隱','柏然','幸也','拓海','京一','允宰','炫宇','理人','千尋','晏之','星野'],
   handle: ['frame','silver','still','grain','offset','after','chrome','drift','slow','blur','echo','close','noir','moss','orbit','lit','luma','axis','deep','hush','rain','split','mood','flux','tone'],
-  craft: ['逆光人像','街頭紀實','城市夜景','造型企劃','實驗短片','桌面靜物','底片寫真','環境聲音','黑白專題','手持紀錄','舞台側拍','剪輯教學','服裝設計'],
+  craft: ['不露臉的成人氛圍預告','成人聲音企劃','匿名成人訂閱連載','成人雙人氛圍企劃','匿名情境寫真','成人付費群短片','成人帳號的聲線反差','成人限定幕後花絮','不露臉的成人合拍','成人會員語音連載','遮臉角色扮演預告','成人創作者聯名企劃','成人付費版前導短片'],
   temperament: ['慢熱，說話簡短','擅長活絡氣氛，但很在意行程','語氣溫和，談合約直接','習慣追問細節','反應很快，但習慣留有退路','工作話題直白，私下話不多','幽默帶刺，答應的事情一定做到','耐心聽完，才說出自己的想法','善於寒暄，遇到分歧會先停一下'],
-  motive: ['正在找新的固定搭檔','想擺脫舊受眾對風格的期待','嘗試靠企劃收入養活個人工作室','有一個一直未能完成的拍攝題目','希望交換設備與剪輯資源','想在下個月之前完成作品集','剛換城市，想認識同業','想測試聯名作品的受眾反應','需要有人一起把已預約的棚用完'],
-  account: ['低調維護舊帳','剛改版重新經營','短片表現起伏很大','有小圈固定觀眾','最近才重新更新','熱門貼文帶進新客','剛結束聯名連載','暫停接案後復出','常更新花絮，主頁很少發文'],
+  motive: ['想找能長期合拍的成人創作者','想把公開預告和會員正片分開經營','想試一套雙方都不露臉的合作','希望找風格相近的同業交換拍攝方法','想在談合作前確認雙方的匿名界線','想試不同的付費連載節奏','剛離開原本的成人創作搭檔','想先交換各自已公開的內容，再談聯名','想找願意共同確認剪輯與上架範圍的人'],
+  account: ['成人小帳低頻更新','匿名成人帳改版中','付費連載剛起步','有固定的成人訂閱讀者','近期重新更新成人檔案庫','公開預告帶來一批新訂閱','剛結束成人聯名連載','暫停合拍後回到成人創作圈','常在成人水群回覆，主頁更新慢'],
   opening: [
     ['全新帳號', 0, 0, 180, 360, '新主頁還沒填滿，開場可以先試試熟悉的題材。'],
-    ['棚拍作品集轉型', 3, 35, 140, 450, '有幾位舊觀眾轉了過來，等著看新帳號的第一個企劃。'],
+    ['匿名帳號轉型', 3, 35, 140, 450, '有幾位舊觀眾轉了過來，等著看新帳號的第一支成人預告。'],
     ['停更後復出', 8, 65, 100, 330, '一則舊私信靜靜停在通知底下，妳還沒決定要怎麼重新出發。'],
     ['新帳試水溫', 0, 14, 210, 460, '妳把舊作品整理成一張封面，還差第一則正式預告。'],
   ],
 };
+// Reinterpret previous presets as a visual style on an adult account, without changing saved history.
+function creatorCraft(craft) {
+  return pools.craft.includes(craft) ? craft : '成人帳號｜'+craft+'風格';
+}
+
 const one = (items, random) => items[Math.floor(random() * items.length)];
 const num = (min, max, random) => min + Math.floor(random() * (max - min + 1));
 const safeId = /^[a-z0-9_]{2,24}$/i;
@@ -95,9 +100,9 @@ function startWorld(player, random = Math.random) {
     notices: [], memory: '', pins: '',
   };
   const event = `${regions[player.region][1]}入夜。${detail} 手上有 ${s.cash} USDT，帳號目前有 ${s.followers} 位追蹤者。`;
-  return { state: s, row: { turn: 0, action: '開場', event, hook: '先發 X 預告，或在公共水群放出一張花絮。', narration: `入夜後，${regions[player.region][1]}的窗玻璃映著手機的亮光。
+  return { state: s, row: { turn: 0, action: '開場', event, hook: '先在 X 或圈內水群分享妳的成人帳號預告。', narration: `入夜後，${regions[player.region][1]}的窗玻璃映著手機的亮光。
 
-@${s.player.id} 的編輯框還空著。畫面停在發布鍵上，通知欄也還沒有動靜。`, notices: [] } };
+@${s.player.id} 的編輯框還空著。成人圈的水群偶爾跳出一兩句新訊息，妳的通知欄依然安靜。`, notices: [] } };
 }
 
 function dialogueLine(id,name,text) {
@@ -106,17 +111,19 @@ function dialogueLine(id,name,text) {
 
 function demoReply(guest,detail,turn,random,privateChat) {
   const matchers = [
-    [/授權|素材|公開|界線|同意|保密/, '我們先把使用範圍寫清楚。哪些畫面可以公開，哪些只在妳我之間？'],
+    [/不露臉|不露脸|不拍正面|不拍臉|匿名|遮臉/, '好，照妳的界線。公開預告和付費版都避開正臉。分鏡要改的話，先發給妳看。'],
+    [/檔案庫|付費群|訂閱|門檻|會員/, '我平常只在 X 放一小段預告，完整版留給會員。妳想先看我公開的那版，還是先聊彼此能接受的上架範圍？'],
+    [/授權|素材|公開|界線|同意|保密/, '我們先把使用範圍寫清楚。哪一版能上 X，哪一版能進付費群？妳也可以直接說哪些內容不能上架。'],
     [/不想|拒絕|不舒服|不方便|暫停/, '我知道了，先照妳的節奏。妳想換個提案，還是改天聊？'],
     [/預算|多少|費用|價錢|分成|報價/, '我可以先列設備、場地和剪輯的費用。妳希望各自負擔成本，還是先訂分潤比例？'],
     [/何時|幾點|時間|週末|明天|地點|攝影棚/, '我先確認我的檔期。妳偏好白天的自然光，還是晚上安靜一點的棚？'],
-    [/喜歡|想法|風格|為什麼|怎麼看/, `我做${guest.craft}時，會先想觀眾最晚會在哪個畫面停住。妳自己最想留住哪個畫面？`],
-    [/你好|嗨|在嗎|晚安/, `在，剛忙完${guest.craft}的事。妳是來問上次的企劃，還是想聊別的？`],
+    [/喜歡|想法|風格|為什麼|怎麼看/, `我做${creatorCraft(guest.craft)}時，會先想觀眾最晚會在哪個畫面停住。妳自己最想留住哪個畫面？`],
+    [/你好|嗨|在嗎|晚安/, `在，剛忙完${creatorCraft(guest.craft)}的事。妳是來問上次的企劃，還是想聊別的？`],
   ];
   const specific = matchers.find(([pattern]) => pattern.test(detail));
   if (specific) return specific[1];
   const options = [
-    `我先記下來。換成${guest.craft}的方式，妳最想保留什麼？`,
+    `我先記下來。換成${creatorCraft(guest.craft)}的方式，妳最想保留什麼？`,
     '讓我想一下。這件事妳想先聽我的想法，還是要我拿一個可以試行的提案？',
     '我有點好奇，妳最在意的是最後成品，還是過程裡彼此怎麼配合？',
     privateChat ? '訊息收到。我可以多問一句嗎？妳希望我怎麼接這件事？' : '我聽到了。妳先把想說的講完，我再接著說我的想法。',
@@ -149,9 +156,9 @@ function groupExchange(player,detail,target,turn,replyText = '') {
   const topics = [
     [/預算|酬勞|分成|費用|報價/, '先把器材、場地、剪輯分開報價，比較容易看出誰負擔哪一塊。', '也記得問退訂條款。場地有人改期時最容易漏這筆。', '妳心裡有單支的預算上限嗎？'],
     [/授權|界線|同意|公開|外流/, '用途、平台和公開時間可以各寫一行，兩邊都確認再拍。', '過期後能不能重剪也要問。很多人只談第一次上架。', '妳預計把完整版本放在哪裡？'],
-    [/夜景|底片|光線|風格|花絮|預告|拍攝/, '我想看成品和花絮的色調會不會走兩條路。先做一張對照應該很有感。', '花絮可以留一個成品看不到的角度。我自己會先留試燈那段。', '妳是想先問畫面，還是想知道怎麼剪第一支預告？'],
+    [/夜景|底片|光線|風格|花絮|預告|拍攝/, '我想看同一段在 X 預告和付費版會怎麼拆。妳這帳應該是走匿名方向吧？', '匿名的話，公開那版先把鏡子跟背景清乾淨，別把現實身分拍進去。', '妳有開檔案庫嗎？還是打算先讓大家在 X 認識這個帳號？'],
     [/場地|時間|檔期|週末|攝影棚/, '場地先問最晚能待到幾點，夜拍常卡在收棚。', '可以先留一個候補，免得所有人都空出檔期後又得重排。', '妳偏好棚拍，還是想找能自然收音的外景？'],
-    [/新人|你好|晚安|嗨|大家好/, '歡迎，這個時段還蠻多人在看訊息。妳最近在做什麼企劃？', '可以丟花絮或單純聊天。我們通常都先從一個小問題聊起。', '妳想找人交流，還是先看看大家都在做什麼？'],
+    [/新人|你好|晚安|嗨|大家好/, '歡迎，這個時段還蠻多人在看訊息。妳的成人帳號現在走哪種風格？', '可以丟花絮或單純聊天。我們通常都先從一個小問題聊起。', '妳想找人交流，還是先看看大家都在做什麼？'],
   ];
   const general = [
     ['這題我會先從小規模試拍下手。妳最想先試的是哪一段？','同意，試一段就知道大家對成品的想像差多少。','如果有兩個方向，妳比較想先做哪個？'],
@@ -183,13 +190,13 @@ function publicWork(kind, detail, s) {
   if (!['teaser','group'].includes(kind)) return null;
   return {
     channel: kind === 'teaser' ? 'x' : 'group',
-    detail: detail || s.theme || s.player.style || '一段拍攝花絮',
+    detail: detail || s.theme || s.player.style || '一段成人帳號的氛圍預告',
     turn: s.turn,
   };
 }
 
 function firstMessage(work, random) {
-  const where = work.channel === 'x' ? 'X' : '水群';
+  const where = work.channel === 'x' ? 'X 上成人帳的時間線' : '成人圈水群';
   const subject = work.detail
     .replace(/^我(?:在\s*(?:X\b|推特|公開群|公共水群|水群|Telegram|TG)\s*)?(?:發了|發出|發佈了?|發布了?|上傳了?|貼了|分享了?)\s*/i,'')
     .replace(/^我把(.+?)(?:丟進|丟到|發到|貼到|放到).+$/,'$1')
@@ -197,7 +204,9 @@ function firstMessage(work, random) {
     .replace(/[。！!]$/,'').trim() || '那則貼文';
   const excerpt = subject.length > 78 ? subject.slice(0,78)+'…' : subject;
   const question = [
-    [/聲音|收音|音樂|呼吸/, '聲音是現場收的嗎？'],
+    [/不露臉|不露脸|匿名|遮臉/, '妳這個帳一直走不露臉嗎？我這邊也習慣先確認匿名界線。'],
+    [/付費|訂閱|檔案庫/, '妳的預告和會員版有分開做嗎？我自己也在做成人訂閱。'],
+    [/聲音|收音|音樂|呼吸/, '聲音是現場收的嗎？我在成人帳看預告時會特別留意這個。'],
     [/燈|光|背影|夜景|鏡頭/, '那個光線是妳自己打的？'],
     [/修圖|剪輯|後製|後期/, '這版的後製是妳自己做的嗎？'],
     [/構圖|照片|分鏡|底片/, '構圖是妳自己安排的嗎？'],
@@ -205,7 +214,7 @@ function firstMessage(work, random) {
     '妳自己做的嗎？我想問一下拍攝的做法。',
     '這段是按照原本的分鏡拍的，還是現場改的？',
   ],random);
-  return `剛在${where}看到妳發的內容，${excerpt}那則。
+  return `剛在${where}刷到妳的貼文，${excerpt}那則。我也在做成人內容，就想來問一句。
 
 ${question}`;
 }
@@ -248,7 +257,7 @@ function nextTurn(previous, input, random = Math.random) {
       break;
     }
     case 'teaser': {
-      const theme = (detail || s.player.style || '日常人像').slice(0, 60);
+      const theme = (detail || s.player.style || '不露臉的成人氛圍預告').slice(0, 60);
       s.repeated = s.theme === theme ? s.repeated + 1 : 1;
       s.theme = theme;
       const reach = Math.min(85 + Math.floor(s.followers * 0.05), 7000);
@@ -268,7 +277,7 @@ function nextTurn(previous, input, random = Math.random) {
     case 'group':
       event = s.stage ? '水群開始討論花絮，有人來問檔案庫的入群方式。' : '花絮引起幾句回覆。發過 X 預告後回來，還有機會接住這波流量。';
       if (s.stage) s.stage = 2;
-      notices.push(...groupExchange(s.player,detail || `分享一段「${s.theme || s.player.style || '籌備中的企劃'}」拍攝花絮。`,'',s.turn));
+      notices.push(...groupExchange(s.player,detail || `分享一段「${s.theme || s.player.style || '籌備中的成人氛圍企劃'}」拍攝花絮。`,'',s.turn));
       break;
     case 'release': {
       const added = s.stage === 2 ? s.pending : 0;
@@ -290,8 +299,8 @@ function nextTurn(previous, input, random = Math.random) {
       ensure(s.cash >= 80, '這次場地與設備需要 80 USDT。');
       guest.projects++;
       s.cash -= 80;
-      event = `妳和 ${guest.name} 確認分鏡與授權，完成一次${guest.craft}合作。支出 80 USDT。`;
-      announce('dm', '今天的備份留好了。剪輯版定下來再一起看。', guest.id);
+      event = `妳和 ${guest.name} 確認分鏡與授權，完成一次${creatorCraft(guest.craft)}合作。支出 80 USDT。`;
+      announce('dm', '今天的備份留好了。公開預告和會員版我都會先發給妳確認。', guest.id);
       break;
     }
     case 'rest':
@@ -547,9 +556,9 @@ async function snapshot(id) {
     timeline:timeline.map(cleanRow) };
 }
 
-const guidance = `用繁體中文續寫都市創作者的互動小說。全員為成年虛構人物，氛圍可親密曖昧，維持非露骨。用第二人稱限知視角，從玩家剛說的話或剛做的事接下去，不替玩家說話、作決定、回覆或推進關係。
+const guidance = `用繁體中文續寫成人內容創作圈的都市互動小說。全員為成年虛構人物，敘事聚焦成人帳號、X 預告、Telegram 同業水群與付費檔案庫、匿名身分、授權和圈內關係，保持非露骨。用第二人稱限知視角，從玩家剛說的話或剛做的事接下去，不替玩家說話、作決定、回覆或推進關係。
 以具體場景、停頓、動作或一句接地氣的消息推進；段落和長度隨情境變動，容許安靜的回合。正文是可直接沉浸閱讀的小說；不要寫標題、回合條目、固定選單、分析、狀態欄、制式開場或結語，也不要固定每回合都問問題。把已發生的社群或私信紀錄視為場景的一部分；前端會另顯示原訊息，正文毋須重複抄寫。
-開局若沒有公開創作與合作名單，不要提前讓合作對象出現。角色的 saw 記錄他親眼看到的貼文來源與玩家內容；首度聯絡只能在看完之後，切入他確實看得到的構圖、收音、後製或其他具體細節，不捏造玩家沒有提到的作品畫面或公開資訊。保留性格差異與玩家設定的合作界線，不能代替玩家答應合拍。已結算的事件、帳號與世界狀態只當作事實，不能重寫。水群與邀請的 notices 是既存紀錄，勿為其發布額外消息。
+開局若沒有公開創作與合作名單，不要提前讓合作對象出現。角色的 saw 記錄他親眼看到的貼文來源與玩家內容；首度聯絡只能在看完之後，且明確源於成人內容同業接觸：先在成人帳號時間線或同業水群看見對方，再因不露臉的做法、成人聲音企劃、公開與付費版本、匿名界線或看得到的作品細節私下聊。一般旅拍、街拍、夜景、品牌人像只可作為畫面風格或背景，不能當成主要合作題材或兩人初識的原因。切入他確實看得到的構圖、收音、後製或其他具體細節，不捏造玩家沒有提到的作品畫面或公開資訊。保留性格差異與玩家設定的合作界線，不能代替玩家答應合拍。已結算的事件、帳號與世界狀態只當作事實，不能重寫。水群與邀請的 notices 是既存紀錄，勿為其發布額外消息。
 回傳 JSON 物件供程式讀取：narration 是上述純正文，memory 是濃縮的續玩摘要，保留約定和關係轉折，dialogue 是可選陣列，每項含已存在的聯絡人 id 與 text；若有 privateContact，只讓指定的人回覆。不要輸出玩家台詞。`;
 
 function makePrompt(s,row,input,recent,context) {
@@ -558,7 +567,7 @@ function makePrompt(s,row,input,recent,context) {
   return {
     player: s.player, opening:s.opening, round:s.turn,
     contacts: s.guests.map(({id,name,craft,temperament,motive,account,followers,projects,saw}) =>
-      ({id,name,craft,temperament,motive,account,followers,projects,saw:saw ? {...saw,detail:saw.detail.slice(0,standard ? 500 : 240)} : undefined})),
+      ({id,name,craft:creatorCraft(craft),temperament,motive,account,followers,projects,saw:saw ? {...saw,detail:saw.detail.slice(0,standard ? 500 : 240)} : undefined})),
     account: {followers:s.followers,cash:s.cash,members:s.members,risk:statusOf(s).risk,
       stage:s.stage, commission:s.offered > s.resolved, rewards:s.rewards.slice(-8)},
     memory:s.memory.slice(0, standard ? 1600 : 1150), pinned:s.pins,
@@ -782,7 +791,7 @@ function saveDraft() {
 }
 function updateCaption() {
   const mode = {demo:'試玩',gemini:'Gemini 直連',openai:'GPT 直連'}[prefs.provider];
-  $('account-caption').textContent = active ? '@'+active.state.player.id+' · '+mode : '創作者經營模擬 · '+mode;
+  $('account-caption').textContent = active ? '@'+active.state.player.id+' · '+mode : '成人創作者經營模擬 · '+mode;
 }
 function refreshActions(selected) {
   const s = active.state;
@@ -880,7 +889,7 @@ function displayStudio(state) {
   const tracks = [
     ['創作風格',state.player.style || '尚未設定'],
     ['合作偏好',state.player.mode],
-    ['合作名單',state.guests.length ? state.guests.map(({name}) => name).join('、') : '等待作品被看見'],
+    ['合作名單',state.guests.length ? state.guests.map(({name}) => name).join('、') : '等待妳的成人帳號預告被圈內人看見'],
   ];
   profile.replaceChildren(...tracks.map(([label,value]) => {
     const item = node('div');
@@ -1058,7 +1067,7 @@ function displayContacts() {
   $('commission').replaceChildren(node('h3','付費委託'));
   if (!s || s.offered === s.resolved) $('commission').append(node('p','目前沒有待處理的委託。','hint'));
   else {
-    $('commission').append(node('p','製作一支城市夜景幕後短片。先在檔案庫交付，再領取'+regions[s.player.region][2]+'使用權。'));
+    $('commission').append(node('p','為付費檔案庫製作一支匿名成人氛圍企劃的幕後短片。先在檔案庫交付，再領取'+regions[s.player.region][2]+'使用權。'));
     $('commission').append(button('前往處理',() => chooseAction(s.lastPaid > s.offered ? 'accept' : 'release')));
   }
   if (!s?.guests.length) {
@@ -1067,7 +1076,7 @@ function displayContacts() {
   }
   list.replaceChildren(...s.guests.map((g) => {
     const card = thread(g.name,'@'+g.id+' · '+g.followers.toLocaleString('zh-TW')+' 位追蹤者',
-      g.craft+' · '+g.account+'\n'+g.temperament+'\n合作 '+g.projects+' 次');
+      creatorCraft(g.craft)+' · '+g.account+'\n'+g.temperament+'\n合作 '+g.projects+' 次');
     const bar = node('div',null,'wrap');
     bar.append(button('傳私信',() => openChat(g.id),'primary'),button('安排合作',() => chooseAction('collab',g.id)),
       button('移除',() => {
